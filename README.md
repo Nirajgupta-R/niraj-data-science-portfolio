@@ -144,3 +144,8 @@ Niraj\_DataScience\_Portfolio/
 
 └── .gitignore
 
+
+## Portfolio Preview
+
+![Portfolio Dashboard](screenshots/portfolio-dashboard.webp)
+
