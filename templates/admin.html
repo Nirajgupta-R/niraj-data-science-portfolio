@@ -1,0 +1,573 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- Admin Dashboard Header -->
+<section class="page-heading">
+    <p class="eyebrow">RESTRICTED AREA</p>
+    <h1>Admin Dashboard</h1>
+    <p class="muted">
+        Signed in as {{ current_user.email }}.
+        Administrative access is enabled.
+    </p>
+</section>
+
+<!-- Statistics -->
+<div class="stats-grid">
+    <article class="stat-card">
+        <span class="stat-label">Registered Visitors</span>
+        <strong class="stat-value">{{ visitor_count }}</strong>
+        <span class="stat-note">Visitor accounts</span>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Admin Accounts</span>
+        <strong class="stat-value">{{ admin_count }}</strong>
+        <span class="stat-note">Privileged accounts</span>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Contact Messages</span>
+        <strong class="stat-value">{{ message_count }}</strong>
+        <span class="stat-note">Messages received</span>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Filtered Accounts</span>
+        <strong class="stat-value">{{ total_users }}</strong>
+        <span class="stat-note">Matching your search</span>
+    </article>
+</div>
+
+<!-- User Management -->
+<section class="panel table-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">ACCOUNT MANAGEMENT</p>
+            <h2>Registered Accounts</h2>
+            <p class="muted">
+                Search, filter and manage user accounts.
+            </p>
+        </div>
+        <i data-lucide="users"></i>
+    </div>
+
+    <!-- Search and Role Filter -->
+    <form
+        action="{{ url_for('admin_dashboard') }}"
+        method="GET"
+        class="admin-filters"
+    >
+        <div class="form-group">
+            <label for="user-search">Search Users</label>
+            <input
+                type="search"
+                id="user-search"
+                name="q"
+                value="{{ search }}"
+                placeholder="Search by name or email..."
+                maxlength="100"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="role-filter">Filter by Role</label>
+            <select id="role-filter" name="role">
+                <option value="">All Accounts</option>
+
+                <option
+                    value="visitor"
+                    {% if role_filter == 'visitor' %}selected{% endif %}
+                >
+                    Visitors
+                </option>
+
+                <option
+                    value="admin"
+                    {% if role_filter == 'admin' %}selected{% endif %}
+                >
+                    Admins
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn">
+                <i data-lucide="search"></i>
+                Search
+            </button>
+
+            <a
+                href="{{ url_for('admin_dashboard') }}"
+                class="btn btn-secondary"
+            >
+                Reset
+            </a>
+        </div>
+    </form>
+
+    <!-- Accounts Table -->
+    <div class="table-responsive">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Created</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for user in recent_users %}
+                <tr>
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.email }}</td>
+
+                    <td>
+                        <span class="role-chip">
+                            {{ user.role }}
+                        </span>
+                    </td>
+
+                    <td>{{ user.created_at }}</td>
+
+                    <td>
+                        {% if user.role == 'visitor' %}
+                        <form
+                            action="{{ url_for('delete_user', user_id=user.id) }}"
+                            method="POST"
+                            onsubmit="return confirm('Delete this visitor account? This action cannot be undone.');"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="delete-user-btn"
+                            >
+                                <i data-lucide="trash-2"></i>
+                                Delete
+                            </button>
+                        </form>
+                        {% else %}
+                            <span class="muted">Protected</span>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="5">
+                        No matching accounts found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        <span class="muted">
+            Page {{ page }} of {{ total_pages }}
+        </span>
+
+        <div class="pagination-actions">
+
+            {% if page > 1 %}
+            <a
+                class="btn btn-secondary"
+                href="{{ url_for('admin_dashboard', q=search, role=role_filter, page=page-1) }}"
+            >
+                <i data-lucide="chevron-left"></i>
+                Previous
+            </a>
+            {% endif %}
+
+            {% if page < total_pages %}
+            <a
+                class="btn btn-secondary"
+                href="{{ url_for('admin_dashboard', q=search, role=role_filter, page=page+1) }}"
+            >
+                Next
+                <i data-lucide="chevron-right"></i>
+            </a>
+            {% endif %}
+
+        </div>
+    </div>
+    {% endif %}
+
+</section>
+
+<!-- Analytics Dashboard -->
+<section class="panel table-panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">PORTFOLIO INSIGHTS</p>
+            <h2>Analytics Overview</h2>
+            <p class="muted">
+                Registration and contact activity for the last 7 days.
+            </p>
+        </div>
+
+        <i data-lucide="chart-no-axes-combined"></i>
+    </div>
+
+    <!-- Analytics Summary -->
+    <div class="analytics-summary">
+        <article class="stat-card">
+            <span class="stat-label">Total Accounts</span>
+            <strong class="stat-value">{{ total_accounts }}</strong>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Messages Received</span>
+            <strong class="stat-value">{{ message_count }}</strong>
+        </article>
+    </div>
+
+    <!-- Charts -->
+    <div class="analytics-chart-grid">
+
+        <article class="panel analytics-chart-card">
+            <h3>Daily Registrations</h3>
+            <div class="chart-container">
+                <canvas id="registrationChart"></canvas>
+            </div>
+        </article>
+
+        <article class="panel analytics-chart-card">
+            <h3>Daily Contact Messages</h3>
+            <div class="chart-container">
+                <canvas id="messageChart"></canvas>
+            </div>
+        </article>
+
+    </div>
+
+</section>
+
+
+<!-- Login Security Dashboard -->
+<section class="panel table-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">SECURITY CENTER</p>
+            <h2>Login Security Dashboard</h2>
+            <p class="muted">
+                Monitor failed login attempts and temporarily locked accounts.
+            </p>
+        </div>
+
+        <i data-lucide="shield-check"></i>
+    </div>
+
+    <!-- Security Summary Cards -->
+    <div class="stats-grid security-stats-grid">
+
+        <article class="stat-card">
+            <div class="stat-icon">
+                <i data-lucide="shield-alert"></i>
+            </div>
+
+            <p class="muted">Failed Login Attempts</p>
+
+            <h3>
+                {{ security_summary["total_failed_attempts"] }}
+            </h3>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-icon">
+                <i data-lucide="lock-keyhole"></i>
+            </div>
+
+            <p class="muted">Currently Locked</p>
+
+            <h3>
+                {{ security_summary["currently_locked"] }}
+            </h3>
+        </article>
+
+    </div>
+
+    <!-- Security Attempts Table -->
+    <div class="table-wrapper">
+        <table class="admin-table">
+
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Failed Attempts</th>
+                    <th>Account Status</th>
+                    <th>Lock Expires</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for attempt in security_attempts %}
+                <tr>
+                    <td>{{ attempt["email"] }}</td>
+
+                    <td>
+                        <span class="role-chip">
+                            {{ attempt["failed_count"] }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if attempt["is_locked"] %}
+                            <span class="security-status security-locked">
+                                <i data-lucide="lock"></i>
+                                Locked
+                            </span>
+                        {% else %}
+                            <span class="security-status security-clear">
+                                <i data-lucide="check-circle"></i>
+                                Not Locked
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if attempt["is_locked"] %}
+                            {{ attempt["lock_expires_at"] }}
+                        {% elif attempt["locked_until"] > 0 %}
+                            Lock expired
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="4" class="muted empty-state">
+                        No failed login attempts recorded yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    <p class="muted security-note">
+        Security records are based on the login_attempts table.
+        Expired records may remain visible until the next login attempt.
+    </p>
+
+</section>
+
+
+<!-- Contact Messages Inbox -->
+<section class="panel table-panel">
+
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">INBOX</p>
+            <h2>Contact Messages ({{ message_count }})</h2>
+            <p class="muted">
+                Messages submitted through your portfolio contact form.
+            </p>
+        </div>
+
+        <i data-lucide="mail"></i>
+    </div>
+
+    {% for msg in contact_messages %}
+    <article class="panel-card contact-message-card">
+
+        <div class="contact-message-header">
+            <div>
+                <h3>{{ msg.subject }}</h3>
+
+                <p>
+                    <strong>From:</strong>
+                    {{ msg.name }} ({{ msg.email }})
+                </p>
+
+                <p class="muted">
+                    Received: {{ msg.created_at }}
+                </p>
+            </div>
+
+            <span class="role-chip">
+                Message #{{ msg.id }}
+            </span>
+        </div>
+
+        <div class="contact-message-body">{{ msg.message }}</div>
+
+        <div class="contact-message-actions">
+
+            <a
+                class="btn btn-secondary"
+                href="mailto:{{ msg.email }}?subject={{ ('Re: ' ~ msg.subject)|urlencode }}"
+            >
+                <i data-lucide="reply"></i>
+                Reply by Email
+            </a>
+
+            <form
+                action="{{ url_for('delete_message', message_id=msg.id) }}"
+                method="POST"
+                onsubmit="return confirm('Delete this contact message? This action cannot be undone.');"
+            >
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <button
+                    type="submit"
+                    class="delete-user-btn"
+                >
+                    <i data-lucide="trash-2"></i>
+                    Delete Message
+                </button>
+            </form>
+
+        </div>
+
+    </article>
+
+    {% else %}
+    <p class="muted empty-state">
+        No contact messages received yet.
+    </p>
+    {% endfor %}
+
+</section>
+
+
+<!-- Analytics Data -->
+<script id="analytics-data" type="application/json">
+{
+    "labels": {{ analytics_labels | tojson }},
+    "registrations": {{ registration_counts | tojson }},
+    "messages": {{ message_counts | tojson }}
+}
+</script>
+
+<!-- Chart.js Library: include only once -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+<!-- Analytics Charts -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const dataElement = document.getElementById("analytics-data");
+
+    if (!dataElement) {
+        console.error("Analytics data element not found.");
+        return;
+    }
+
+    const analyticsData = JSON.parse(dataElement.textContent);
+
+    const labels = analyticsData.labels;
+    const registrations = analyticsData.registrations;
+    const messages = analyticsData.messages;
+
+    const registrationCanvas =
+        document.getElementById("registrationChart");
+
+    const messageCanvas =
+        document.getElementById("messageChart");
+
+    if (!registrationCanvas || !messageCanvas) {
+        console.error("Analytics chart canvas not found.");
+        return;
+    }
+
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js could not be loaded.");
+        return;
+    }
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        plugins: {
+            legend: {
+                labels: {
+                    color: "#cbd5e1"
+                }
+            }
+        },
+
+        scales: {
+            x: {
+                ticks: {
+                    color: "#94a3b8"
+                },
+                grid: {
+                    color: "rgba(148,163,184,0.10)"
+                }
+            },
+
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    color: "#94a3b8",
+                    precision: 0
+                },
+                grid: {
+                    color: "rgba(148,163,184,0.10)"
+                }
+            }
+        }
+    };
+
+    new Chart(registrationCanvas, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Registrations",
+                data: registrations,
+                backgroundColor: "rgba(129,140,248,0.75)",
+                borderColor: "#818cf8",
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: commonOptions
+    });
+
+    new Chart(messageCanvas, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Contact Messages",
+                data: messages,
+                borderColor: "#22d3ee",
+                backgroundColor: "rgba(34,211,238,0.12)",
+                fill: true,
+                tension: 0.35,
+                pointRadius: 4
+            }]
+        },
+        options: commonOptions
+    });
+
+});
+</script>
+
+{% endblock %}

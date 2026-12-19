@@ -1,0 +1,39 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-heading">
+    <p class="eyebrow">PRIVATE WORKSPACE</p>
+    <h1>Welcome, {{ current_user.name }}!</h1>
+    <p class="muted">
+        You are signed in as {{ current_user.email }}.
+    </p>
+</section>
+
+<div class="content-grid">
+    <article class="panel">
+        <div class="panel-icon">
+            <i data-lucide="user-round-check"></i>
+        </div>
+        <h3>Your account</h3>
+        <p class="muted">
+            Your account is active. Your role is
+            <strong>{{ current_user.role }}</strong>.
+        </p>
+    </article>
+
+    <article class="panel">
+        <div class="panel-icon">
+            <i data-lucide="folder-kanban"></i>
+        </div>
+        <h3>Explore projects</h3>
+        <p class="muted">
+            Explore machine learning and data analytics work.
+        </p>
+        <a class="btn btn-primary"
+           href="{{ url_for('section', page='projects') }}">
+            View projects
+        </a>
+    </article>
+</div>
+{% endblock %}
