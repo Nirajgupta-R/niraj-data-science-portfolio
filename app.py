@@ -270,6 +270,18 @@ def admin_required(view_function):
     return wrapped_view
 
 
+@app.route("/sitemap.xml", methods=["GET"])
+def sitemap():
+    base_url = "https://niraj-data-science-portfolio.onrender.com"
+
+    pages = [f"{base_url}/"]
+    pages.extend(f"{base_url}/{page}" for page in PAGES)
+
+    xml = render_template("sitemap.xml", pages=pages)
+
+    return app.response_class(xml, mimetype="application/xml")
+
+
 # =========================================================
 # PUBLIC PORTFOLIO
 # =========================================================
