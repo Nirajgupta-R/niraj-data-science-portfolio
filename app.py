@@ -1,4 +1,4 @@
-
+﻿
 import os
 import sqlite3
 import time
@@ -280,6 +280,16 @@ def sitemap():
     xml = render_template("sitemap.xml", pages=pages)
 
     return app.response_class(xml, mimetype="application/xml")
+
+
+@app.route("/robots.txt", methods=["GET"])
+def robots_txt():
+    content = """User-agent: *
+Allow: /
+
+Sitemap: https://niraj-data-science-portfolio.onrender.com/sitemap.xml
+"""
+    return app.response_class(content, mimetype="text/plain")
 
 
 # =========================================================
@@ -879,6 +889,7 @@ def not_found(error):
 
 if __name__ == "__main__":
     app.run(debug=True)
+
 
 
 
